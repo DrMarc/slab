@@ -111,6 +111,34 @@ You should set :attr:`signal.level` to the intended level when loading a sound f
 if you know what you are doing. You can load a wav file by initializing a Sound object with the filename:
 ``signal = slab.Sound('signal.wav')``.
 
+Saving the modulation rate with a sound
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+If you share an amplitude-modulated tone, a file name like ``10Hz.wav`` can be
+ambiguous. You can save the modulation rate, carrier frequency and duration
+alongside the audio in a machine-readable file. This example uses the optional
+`SSTIM <https://w3id.org/sstim>`_ Python package (``python -m pip install sstim==0.5.1``,
+Python 3.10 or later). ::
+
+    import slab
+    import sstim
+
+    carrier_hz, modulation_hz = 500, 10
+    tone = slab.Sound.tone(frequency=carrier_hz, duration=0.5)
+    sound = tone.am(frequency=modulation_hz)
+    sound.write('am.wav')
+
+    spec = sstim.Stimulus('https://example.org/stimuli/am/', label='AM tone')
+    envelope = spec.signal(hz=modulation_hz)
+    spec.channel('Mono', signal=envelope, carrier_hz=carrier_hz, seconds=sound.duration)
+    spec.write('am.ttl', version='0.22.0')
+
+The last line checks the description against the SSTIM Core profile before
+writing it. It downloads the validation rules on first use. The WAV stays on
+your computer. In ``am.ttl``, both frequency bounds of the signal are 10 Hz
+and the rendering's carrier is 500 Hz. Duration comes from the generated
+samples. Normalization is one reason to leave playback level unspecified.
+Use a unique URL you control for each stimulus when sharing the files.
+
 Combining sounds
 ----------------
 Several functions allow you to string stimuli together. For instance, in a forward masking experiment [#f1]_ we need a
